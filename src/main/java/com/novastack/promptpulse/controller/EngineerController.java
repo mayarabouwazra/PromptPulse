@@ -6,6 +6,8 @@ import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PathVariable;
+import com.novastack.promptpulse.dto.QuotaResponse;
 
 import com.novastack.promptpulse.dto.EngineerResponse;
 import com.novastack.promptpulse.service.EngineerService;
@@ -23,5 +25,10 @@ public class EngineerController {
     @GetMapping
     public List<EngineerResponse> getAllEngineers() {
         return engineerService.getAllEngineers();
+    }
+    
+    @GetMapping("/{id}/quota")
+    public QuotaResponse getMonthlyQuota(@PathVariable Long id) {
+        return engineerService.getMonthlyQuota(id);
     }
 }
