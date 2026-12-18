@@ -14,74 +14,70 @@ import com.novastack.promptpulse.repository.EngineerRepository;
 import com.novastack.promptpulse.repository.LlmModelRepository;
 import com.novastack.promptpulse.repository.UsageLogRepository;
 
+import com.novastack.promptpulse.exception.BadRequestException;
+import com.novastack.promptpulse.exception.ResourceNotFoundException;
+
 import java.util.List;
 import com.novastack.promptpulse.dto.UsageResponse;
 
 @Service
 public class UsageService {
 
-    private final EngineerRepository engineerRepository;
-    private final LlmModelRepository modelRepository;
-    private final UsageLogRepository usageLogRepository;
+	private final EngineerRepository engineerRepository;
+	private final LlmModelRepository modelRepository;
+	private final UsageLogRepository usageLogRepository;
 
-    public UsageService(
-            EngineerRepository engineerRepository,
-            LlmModelRepository modelRepository,
-            UsageLogRepository usageLogRepository) {
+	public UsageService(EngineerRepository engineerRepository, LlmModelRepository modelRepository,
+			UsageLogRepository usageLogRepository) {
 
-        this.engineerRepository = engineerRepository;
-        this.modelRepository = modelRepository;
-        this.usageLogRepository = usageLogRepository;
-    }
+		this.engineerRepository = engineerRepository;
+		this.modelRepository = modelRepository;
+		this.usageLogRepository = usageLogRepository;
+	}
 
-    @Transactional
-    public UsageLog recordUsage(
-            Long engineerId,
-            Long modelId,
-            Long inputTokens,
-            Long outputTokens,
-            String purpose) {
+	@Transactional
+	public UsageLog recordUsage(Long engineerId, Long modelId, Long inputTokens, Long outputTokens, String purpose) {
 
-        Engineer engineer = engineerRepository.findById(engineerId)
-                .orElseThrow(() ->
-                    new IllegalArgumentException(
-                        "Engineer not found: " + engineerId));
+		if (engineerId == null || modelId == null) {
+			throw new BadRequestException("Engineer ID and Model ID are required");
+		}
 
-        LlmModel model = modelRepository.findById(modelId)
-                .orElseThrow(() ->
-                    new IllegalArgumentException(
-                        "Model not found: " + modelId));
+		Engineer engineer = engineerRepository.findById(engineerId)
+				.orElseThrow(() -> new ResourceNotFoundException("Engineer not found: " + engineerId));
 
-        if (!Boolean.TRUE.equals(engineer.getActive())) {
-            throw new IllegalArgumentException(
-                    "Engineer is not active");
-        }
+		LlmModel model = modelRepository.findById(modelId)
+				.orElseThrow(() -> new ResourceNotFoundException("Model not found: " + modelId));
 
-        if (!Boolean.TRUE.equals(model.getActive())) {
-            throw new IllegalArgumentException(
-                    "Model is not active");
-        }
+		if (!Boolean.TRUE.equals(engineer.getActive())) {
+			throw new BadRequestException("Engineer is not active");
+		}
 
-        if (inputTokens == null || outputTokens == null
-                || inputTokens < 0 || outputTokens < 0) {
+		if (!Boolean.TRUE.equals(model.getActive())) {
+			throw new BadRequestException("Model is not active");
+		}
 
-            throw new IllegalArgumentException(
-                    "Token quantities must be non-negative");
-        }
+		if (inputTokens == null || outputTokens == null || inputTokens < 0 || outputTokens < 0) {
 
-        UsageLog usage = new UsageLog();
+			throw new BadRequestException("Token quantities must be non-negative");
+		}
 
-        usage.setEngineer(engineer);
-        usage.setModel(model);
-        usage.setInputTokens(inputTokens);
-        usage.setOutputTokens(outputTokens);
-        usage.setPurpose(purpose);
-        usage.setUsedAt(LocalDateTime.now());
+		if (purpose == null || purpose.isBlank()) {
+			throw new BadRequestException("Purpose is required");
+		}
 
-        return usageLogRepository.save(usage);
-    }
-    
-    @Transactional(readOnly = true)
+		UsageLog usage = new UsageLog();
+
+		usage.setEngineer(engineer);
+		usage.setModel(model);
+		usage.setInputTokens(inputTokens);
+		usage.setOutputTokens(outputTokens);
+		usage.setPurpose(purpose);
+		usage.setUsedAt(LocalDateTime.now());
+
+		return usageLogRepository.save(usage);
+	}
+
+	@Transactional(readOnly = true)
 	public List<UsageResponse> getAllUsages() {
 
 		return usageLogRepository.findAll().stream().map(this::convertToResponse).toList();
