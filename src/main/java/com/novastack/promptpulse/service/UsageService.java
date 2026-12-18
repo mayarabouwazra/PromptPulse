@@ -14,6 +14,9 @@ import com.novastack.promptpulse.repository.EngineerRepository;
 import com.novastack.promptpulse.repository.LlmModelRepository;
 import com.novastack.promptpulse.repository.UsageLogRepository;
 
+import java.util.List;
+import com.novastack.promptpulse.dto.UsageResponse;
+
 @Service
 public class UsageService {
 
@@ -77,4 +80,18 @@ public class UsageService {
 
         return usageLogRepository.save(usage);
     }
+    
+    @Transactional(readOnly = true)
+	public List<UsageResponse> getAllUsages() {
+
+		return usageLogRepository.findAll().stream().map(this::convertToResponse).toList();
+	}
+
+	private UsageResponse convertToResponse(UsageLog usage) {
+
+		return new UsageResponse(usage.getId(), usage.getEngineer().getId(), usage.getEngineer().getFullName(),
+				usage.getModel().getId(), usage.getModel().getModelName(), usage.getInputTokens(),
+				usage.getOutputTokens(), usage.getPurpose(), usage.getUsedAt());
+	}
+
 }
